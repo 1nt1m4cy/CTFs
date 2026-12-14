@@ -15,6 +15,8 @@ PORT     STATE SERVICE
 11211/tcp open  memcache
 ```
 
+<strong>Download:</strong> [pickle_rce.py](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/akora/pickle_rce.py)
+
 Two ports. 1337 is Flask/Werkzeug 3.1.9. 11211 is memcached, and it is reachable from our position. The app has only two routes. `/` renders the per-IP note. `/api/now` is a clock endpoint and a decoy.
 
 ```bash
@@ -81,6 +83,8 @@ $ sudo python3 /opt/akora/x.py
 $ cat /tmp/rf
 nestcon{akora_root_8bbd327895e1}
 ```
+
+<strong>Download:</strong> [x.py](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/akora/x.py)
 
 Both flags. The wildcard is the bug. The rule trusts every .py file in a directory the unprivileged user controls.
 

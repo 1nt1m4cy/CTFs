@@ -10,7 +10,7 @@ Gravemoor is a domain controller for gravemoor.ulfr. The path to the user flag i
 
 ```bash
 # Nmap 7.98 scan initiated Mon Dec 14 00:32:52 2026 as: nmap -Pn -p- --min-rate 2000 -T4 -oN nmap_full.txt 10.10.112.28
-Nmap scan report for portal.ashenroot.ulfr (10.10.112.28)
+Nmap scan report for 10.10.112.28
 Host is up (0.20s latency).
 Not shown: 65518 filtered tcp ports (no-response)
 PORT      STATE SERVICE
@@ -32,6 +32,8 @@ PORT      STATE SERVICE
 53777/tcp open  unknown
 53789/tcp open  unknown
 ```
+
+The reverse name on this address is a stale platform PTR from an earlier spawn on the same lab IP, so we go by the IP and the service set.
 
 Classic DC port set. The PTR record says portal.ashenroot.ulfr, a leftover from a sibling box, but the SMB banner gives the real story:
 

@@ -87,6 +87,8 @@ curl -s -F 'cv=@pwn.html;type=application/pdf' \
 curl -s "http://$TARGET/?section=pwn"
 ```
 
+<strong>Download:</strong> [poc.sh](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/ntikuma/poc.sh)
+
 Two details matter. The traversal has to route through the real images subdirectory. The handler strips leading dots and slashes, so a plain ../../templates path is rewritten before the write. And the retry rule is real. The spawn was unreliable enough that a single danger flash means nothing.
 
 ## Attack chain

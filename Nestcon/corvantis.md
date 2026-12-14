@@ -11,11 +11,17 @@ Corvantis is a hard Linux box worth 80 points. A corporate site sits on port 80,
 ## Recon
 
 ```bash
-$ nmap -Pn -p- --min-rate 2000 -T4 10.10.97.238
+# Nmap 7.98 scan initiated Sun Dec 13 16:02:33 2026 as: nmap -Pn -p- --min-rate 2000 -T4 -oN nmap_full.txt 10.10.97.238
+Warning: 10.10.97.238 giving up on port because retransmission cap hit (6).
+Nmap scan report for 10.10.97.238
+Host is up (0.20s latency).
+Not shown: 65470 closed tcp ports (conn-refused), 62 filtered tcp ports (no-response)
 PORT     STATE SERVICE
 22/tcp   open  ssh
 80/tcp   open  http
 3000/tcp open  ppp
+
+# Nmap done at Sun Dec 13 16:03:25 2026 -- 1 IP address (1 host up) scanned in 51.93 seconds
 ```
 
 Port 80 is the company site. Port 3000 is Gitea.
@@ -107,6 +113,8 @@ $ ssh -i corvantis_pwn git@10.10.97.238 id
 uid=998(git) gid=998(git) groups=998(git)
 ```
 
+<strong>Download:</strong> [solve_60004.py](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/corvantis/solve_60004.py)
+
 ![the diffpatch solve and the git shell](images/corvantis/t2_hook.png)
 
 ## Enumeration: services and users
@@ -145,6 +153,8 @@ $ ssh -i corvantis_pwn git@10.10.97.238 python3 /tmp/swap_pw.py
 updated
 $ # browser login: marcus / C0rvant1s!X2026
 ```
+
+<strong>Download:</strong> [swap_pw.py](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/corvantis/swap_pw.py)
 
 ![logged in as marcus, the Gitea admin](images/corvantis/gitea_marcus_profile.png)
 

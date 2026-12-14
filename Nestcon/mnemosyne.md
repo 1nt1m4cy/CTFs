@@ -13,10 +13,16 @@ Mnemosyne is a hard Linux box worth 80 points. The target is a camera fleet moni
 A full port scan shows two services.
 
 ```bash
-$ nmap -Pn -p- --min-rate 2000 -T4 10.10.101.166
+# Nmap 7.98 scan initiated Sun Dec 13 15:47:20 2026 as: nmap -Pn -p- --min-rate 2000 -T4 -oN nmap_full.txt 10.10.101.166
+Warning: 10.10.101.166 giving up on port because retransmission cap hit (6).
+Nmap scan report for 10.10.101.166
+Host is up (0.20s latency).
+Not shown: 61816 closed tcp ports (conn-refused), 3717 filtered tcp ports (no-response)
 PORT     STATE SERVICE
 80/tcp   open  http
 8080/tcp open  http-proxy
+
+# Nmap done at Sun Dec 13 15:48:39 2026 -- 1 IP address (1 host up) scanned in 78.54 seconds
 ```
 
 Port 80 answers, but the interesting service is the Cronus ops console on 8080. The scan and the exposed git head:
@@ -103,6 +109,8 @@ try:
 except Exception as e:
     print("ERR:", e)
 ```
+
+<strong>Download:</strong> [ping.py](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/mnemosyne/ping.py)
 
 ```bash
 $ python3 ping.py '127.0.0.1 | id'
@@ -198,6 +206,8 @@ Found 1 match in 1 file.
 /root/root.txt
  1: nestcon{mnemosyne_root_222ddb0c1426}
 ```
+
+<strong>Download:</strong> [drv5.py](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/mnemosyne/drv5.py)
 
 The Enter opened the match and the SUID binary ran `x` with euid 0. The script left proof in two files:
 

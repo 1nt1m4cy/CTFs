@@ -14,6 +14,8 @@ PORT    STATE SERVICE
 443/tcp open  https
 ```
 
+<strong>Download:</strong> [task_rce.sh](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/operx/task_rce.sh)
+
 One port. TLS on 443 serves a DoH front end. The certificate and page identify NetWatch. There is no other external surface, so the web root is the only place to look.
 
 ## Foothold: alias traversal into the DoH config
@@ -97,6 +99,8 @@ $ sleep 65
 $ cat /tmp/rf
 nestcon{operx_root_26df5aaadd55}
 ```
+
+<strong>Download:</strong> [r00t.py](https://raw.githubusercontent.com/1nt1m4cy/CTFs/main/Nestcon/poc/operx/r00t.py)
 
 If reading the flag from /tmp is enough, that is the whole privesc. The same plugin can also make bash SUID, os.chmod("/bin/bash", 0o4755), then /bin/bash -p for an interactive root shell. There is also an HTTP install endpoint, POST /operator/plugin/install, keyed by X-Op-Key nw-ops-dev-2025-CHANGEME from teamserver.conf. That config also holds database credentials, ts_user / Ts@2025!ops on 127.0.0.1:5432, so the C2 schema is readable once root is in hand.
 
