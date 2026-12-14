@@ -8,12 +8,14 @@ Boot2root machines and challenges from NestCon 2026, played on the Ulfr Labs pla
 - [ASHENROOT](./ashenroot.md) — medium. LaTeX file read, D-Bus command injection, pyc hijack.
 - [NimbusWorks](./nimbusworks.md) — hard. Race condition on a bonus claim, PHP deserialization, needrestart.
 - [Crossfire](./crossfire.md) — hard. Ticket bot XSS, pickle deserialization, SUID format string.
+- [REDBACK](./redback.md) — hard. SSRF into a blind gopher Redis channel, env poisoning, cap_setuid root.
 - [Mnemosyne](./mnemosyne.md) — hard. Leaked signing key, HMAC signed RCE, SUID binary abuse.
 - [Phantom](./phantom.md) — medium. Mail server box: whois hint, mailbox creds, cron mail processor eval.
 - [Corvantis](./corvantis.md) — hard. CVE-2026-60004 in Gitea, hidden Jupyter, systemd drop-in.
 
 ## Boot2Root — Windows
 
+- [Gravemoor](./gravemoor.md) — medium. AS-REP roast, Helpdesk shadow creds, user flag (root unsolved).
 - [REGALIA](./regalia.md) — medium. SQLi in a PHP portal, AS-REP roast, service hijack.
 
 ## Challenges
@@ -26,3 +28,5 @@ Boot2root machines and challenges from NestCon 2026, played on the Ulfr Labs pla
 - [OperX](./operx.md) — NetWatch DoH + OperX C2 teamserver: alias traversal, WireGuard pivot, plugin cron root.
 - [UlfrNotes](./ulfrnotes.md) — XXE, gecos credential leak, restricted shell newline bypass, sudo vim.
 - [Akora](./akora.md) — memcached pickle deserialization, sudo python wildcard.
+
+- [Cloudy](./cloudy.md) — web. Download-and-run endpoint plus open redirect.
