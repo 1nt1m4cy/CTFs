@@ -2,9 +2,13 @@
 
 ## Overview
 
-Phantom is a medium Linux machine and a nice change of pace: a mail server. The whois record holds the initial account hint, the mailboxes hold SSH creds, and root is a cron job that evaluates mail bodies. Both flags.
+<strong>Difficulty:</strong> Medium | <strong>OS:</strong> Linux | <strong>Points:</strong> not listed
+
+Phantom is a mail server box. Port 43 runs whois, and Dovecot serves POP3 and IMAP. Postfix handles local mail on the loopback interface. The whois record gives us an account name. The mailbox gives us a password. Root is a cron job that reads mail and evaluates what it finds. Both flags come out of that chain.
 
 ## Recon
+
+We scan every TCP port. The rate is high enough to finish quickly, and service names are enough to see the shape of the box.
 
 ```bash
 $ nmap -Pn -p- --min-rate 2000 -T4 10.10.112.26
@@ -17,25 +21,28 @@ PORT    STATE SERVICE
 995/tcp open  pop3s
 ```
 
-## Foothold: whois and the mailbox
+Port 43 is the odd one. Postfix accepts mail on the loopback interface, and Dovecot serves POP3 and IMAP. There is no web port, so the mail services are the whole attack surface.
 
-The whois service on port 43 answers with a static record for the phantom.ulfr domain listing a sysadmin contact. That account exists on the box with a matching password, sysadmin / sysadmin. The POP3 and IMAP services are Dovecot with PAM auth, and the sysadmin mailbox has 18 messages. Message 14 is the handover you are looking for:
+## Enumerating whois and the mailbox
+
+A whois query for `phantom.ulfr` (`whois -h 10.10.112.26 phantom.ulfr`) answers with a static record. The record lists a sysadmin contact. That is our username hint.
+
+The sysadmin account exists on the box, and the password matches the username: `sysadmin / sysadmin`. Dovecot uses PAM, so the mailbox opens with those credentials. The mailbox has 18 messages. Message 14 is a handover note for a maintenance window.
 
 ```bash
-$ whois -h 10.10.112.26 phantom.ulfr
 $ python3 -c "import poplib
 p = poplib.POP3('10.10.112.26'); p.user('sysadmin'); p.pass_('sysadmin')
 print(p.retr(14)[1])"
 ... james is covering the maintenance window, his key is J@m3sPhant0m#99 ...
 ```
 
-![whois and the mailbox handover](images/phantom/t1_mail.png)
+![whois record and the mailbox handover message](images/phantom/t1_mail.png)
 
-One operational note: Dovecot here runs an anvil penalty on failed logins, so space any brute or spray attempts about twelve seconds apart or the box starts refusing you.
+One operational note. Dovecot runs an anvil penalty on failed logins. Any password spray has to leave about twelve seconds between attempts, or the service starts refusing connections.
 
-## User flag
+## Foothold: SSH as james
 
-james has a real shell and the user flag:
+james has a real shell, and the password from the mail note works over SSH.
 
 ```bash
 $ ssh james@10.10.112.26
@@ -43,23 +50,51 @@ james@phantom:~$ cat user.txt
 nestcon{user_flag_a36774a44d3acad2}
 ```
 
-![SSH as james and the user flag](images/phantom/t2_user.png)
+![SSH session as james with the user flag](images/phantom/t2_user.png)
 
-## Enumeration: the root cron
+That is the user flag. We are on the box, and the next step is local enumeration.
 
-Root runs a cron script, /opt/mail-processor.sh, that reads root's mailbox and evaluates any line following a [SYSCTL] marker. The box accepts mail for localhost through Postfix on the loopback interface, and james can send to it:
+## Privilege Escalation: the root mail processor
+
+Root runs a cron job, `/opt/mail-processor.sh`. The script reads root's mailbox and evaluates any line that follows a `[SYSCTL]` marker. It runs as root, so the evaluated line runs as root. The box accepts mail for localhost through Postfix on the loopback interface, and james can send to it.
+
+We send a short message to `root@localhost`. The body has the marker and one command. The command copies the root flag to /tmp.
 
 ```bash
-$ cat /opt/mail-processor.sh
-# reads root's mailbox, evals lines after the [SYSCTL] marker
 $ python3 -c "import smtplib
 m = smtplib.SMTP('127.0.0.1')
 m.sendmail('james@localhost', 'root@localhost',
   'Subject: sysctl tuning\n\n[SYSCTL]\ncat /root/root.txt > /tmp/rf\n')"
+```
+
+The cron interval is about a minute. When it fires, the processor reads the message, sees the marker, and evaluates the next line. Then it truncates the mailbox, so each delivery is one shot. We wait, then read the file.
+
+```bash
 $ cat /tmp/rf
 nestcon{root_flag_a1c42709cd0e89a7}
 ```
 
-![the cron mail processor evaluating the SYSCTL payload as root](images/phantom/t3_root.png)
+![the mail processor running the SYSCTL payload as root](images/phantom/t3_root.png)
 
-The processor truncates the mailbox after it runs, so each delivery is one shot, and the cron interval is about a minute. Both flags inside an hour of opening the box. /tmp has the sticky bit, so james cannot delete root owned leftovers there, instances are disposable so cleanup is optional.
+Both flags are in hand. /tmp has the sticky bit, so james cannot delete root owned leftovers there. Instances are disposable, so cleanup is optional.
+
+## Attack chain
+
+```bash
+nmap --> 22 SSH, 43 whois, 110/143/993/995 mail
+  |
+  v
+whois phantom.ulfr --> sysadmin contact
+  |
+  v
+POP3 sysadmin/sysadmin --> message 14 --> james J@m3sPhant0m#99
+  |
+  v
+SSH as james --> user flag
+  |
+  v
+/opt/mail-processor.sh cron --> Postfix on loopback --> [SYSCTL] body
+  |
+  v
+command runs as root --> /tmp/rf --> root flag
+```
