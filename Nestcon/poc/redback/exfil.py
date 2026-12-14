@@ -1,0 +1,11 @@
+import http.server
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0))
+        b = self.rfile.read(n)
+        print(f"\n=== {self.path} ===\n{b.decode(errors='replace')}", flush=True)
+        open("flags.log", "ab").write(b + b"\n")
+        self.send_response(200); self.send_header("Content-Length", "2"); self.end_headers()
+        self.wfile.write(b"ok")
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer(("0.0.0.0", 8898), H).serve_forever()

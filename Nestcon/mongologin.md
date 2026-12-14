@@ -20,6 +20,6 @@ $ curl -s -b cookie.txt http://target:27590/
 nestcon{dbescape_5a8745c3db90}
 ```
 
-The flag is the FLAG environment variable rendered on the index page for an authenticated session.
+The flag is the FLAG environment variable rendered on the index page for an authenticated session. The port maps per spawn, the compose file maps 15343:3000 and the lab re-maps per instance.
 
-A secondary quirk: the failed login page echoes the username through an unescaped debug variable into an HTML comment, so a username like `--><svg onload=alert(document.domain)>` breaks out into reflected XSS. The session cookie is HttpOnly, so the impact is same origin actions rather than session theft.
+A secondary quirk: the failed login page echoes the username through an unescaped debug variable into an HTML comment, so a username like --><svg onload=alert(document.domain)> breaks out into reflected XSS. The session cookie is HttpOnly, so the impact is same origin actions rather than session theft.

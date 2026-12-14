@@ -2,7 +2,7 @@
 
 Ntikuma Codes is a web challenge worth 15 points. A jobs site with a CV upload. The upload handler strips leading dots and slashes from the filename but leaves interior path components alone. The render endpoint takes a section parameter and serves templates/SECTION.html through Jinja, unsandboxed.
 
-## The chain
+## The vulnerable behavior
 
 The two behaviors chain. First, a directory existence oracle in the upload response (success flash versus danger flash) walks out the filesystem layout from the uploads directory, and finds a real subdirectory, images. Second, a filename that routes through that subdirectory and back out lands anywhere in the app tree:
 
@@ -26,3 +26,5 @@ The template body is the payload, and the cycler trick gives os.popen without ne
 ```bash
 nestcon{ntikumacodes_9b45a128d7b2}
 ```
+
+Operational note: the instance was flaky during the run, with intermittent danger flashes and latency, so every probe was retried up to four times before a verdict was trusted.
