@@ -1,6 +1,8 @@
-## The box
+![cover](images/corvantis/cover.jpg)
 
-Corvantis is a hard Linux machine. A company estate with a static site on port 80 behind nginx and a Gitea instance on port 3000. The chain is a real CVE in Gitea, a database write to take the admin seat, a token on the internal Jupyter, and a systemd drop-in evaluated as root. On this replay build the machine had been reworked: the Jupyter server moved to a different user, the flag files got renamed, and the root path became a docker systemctl shim with a documented privesc hole. 80 points, both flags.
+## Overview
+
+Corvantis is a hard Linux machine, 80 points, both flags. A company estate with a static site on port 80 behind nginx and a Gitea instance on port 3000. The chain is a real CVE in Gitea, a database write to take the admin seat, a token on the internal Jupyter, and a systemd drop-in evaluated as root. On this replay build the machine had been reworked: the Jupyter server moved to a different user, the flag files got renamed, and the root path became a docker systemctl shim with a documented privesc hole.
 
 ## Recon
 
@@ -10,15 +12,16 @@ PORT     STATE SERVICE
 22/tcp   open  ssh
 80/tcp   open  http
 3000/tcp open  ppp
+$ curl -s http://10.10.97.238/ | grep -o "<title>[^<]*"
 $ curl -s http://10.10.97.238:3000/ | grep -o "Version: [0-9.]*"
 Version: 1.27.0
 ```
 
+Port 80 serves the corporate site. Port 3000 is Gitea 1.27.0 with open registration, which put CVE-2026-60004 in range. Sign up for an account, the version alone confirms the range.
+
 ![registering on the Gitea instance](images/corvantis/gitea_register_filled.png)
 
-Port 3000 is Gitea 1.27.0 with open registration, which put CVE-2026-60004 in range.
-
-## CVE-2026-60004, diffpatch git hook injection
+## Foothold: CVE-2026-60004, diffpatch git hook injection
 
 The bug is in how Gitea processes diff patch uploads: an attacker controlled diff can inject files at git-relative paths like hooks/post-index-change, and when the repository index changes, the hook runs as the git user. The solver builds a unified diff that creates the hook, posts it twice with the branch head polled between patches, and the second apply fires the hook:
 
@@ -80,6 +83,29 @@ uid=998(git) gid=998(git) groups=998(git)
 
 The planted hook appends my SSH key to the git user's authorized_keys, which is the persistence move that opens the box up.
 
+## Enumeration: services and users
+
+From the git shell, the process list and the home directories map the box:
+
+```bash
+$ ps aux | grep -vE '\[|grep' | awk '{print $1, $11, $12}' | sort -u
+git /usr/local/bin/gitea web --config
+root /usr/bin/python3 /usr/bin/supervisord -n
+sarah /usr/bin/python3 /usr/local/bin/jupyter-lab
+www-data nginx: worker process
+$ ls -la /home
+drwxr-x--- git    git    git
+drwxr-x--- marcus marcus marcus
+drwxr-x--- sarah  sarah  sarah
+$ ss -tln
+LISTEN 127.0.0.1:8888     # Jupyter, local only
+LISTEN 0.0.0.0:3000      # Gitea
+LISTEN 0.0.0.0:22        # sshd
+LISTEN 0.0.0.0:80        # nginx
+```
+
+Also visible: a supervisor program ml-pipeline runs /usr/local/bin/train-model as root at boot, and a docker systemctl shim handles its restarts.
+
 ## Gitea admin from the filesystem
 
 The git user owns the Gitea data directory, including the SQLite database. The marcus account is the instance admin. Swapping his bcrypt hash for one I generate gives a clean admin login:
@@ -104,14 +130,17 @@ $ # login as marcus / C0rvant1s!X2026 -> admin panel
 
 ## Jupyter as sarah
 
-Enumeration shows a Jupyter Lab server bound to 127.0.0.1:8888, running as the sarah user, seeded with a static token. An SSH tunnel from the git account brings it to my side, and the token opens the lab UI. The file browser roots at /, so the whole filesystem is readable as sarah, and the built in terminal is a shell:
+Jupyter Lab is bound to 127.0.0.1:8888, running as the sarah user, seeded with a static token. An SSH tunnel from the git account brings it to my side, and the token opens the lab UI. The file browser roots at /, so the whole filesystem is readable as sarah, and the built in terminal is a shell:
 
 ```bash
 $ ssh -i corvantis_pwn -L 18888:127.0.0.1:8888 -f -N git@10.10.97.238
 $ curl -s -X POST http://127.0.0.1:18888/login?next=%2Flab \
     --data-urlencode "password=d3pthsc4n_jup1t3r_t0k3n_2026"
 HTTP/1.1 302 -> /lab
-$ sudo -n -l   # as sarah, in the lab terminal
+$ # in the lab terminal:
+$ id
+uid=1002(sarah) gid=1002(sarah) groups=1002(sarah),1000(ml-team)
+$ sudo -n -l
 ( root ) NOPASSWD: /usr/bin/systemctl restart ml-pipeline.service
 ( root ) NOPASSWD: /usr/bin/systemctl start ml-pipeline.service
 ( root ) NOPASSWD: /usr/bin/systemctl stop ml-pipeline.service
@@ -119,7 +148,7 @@ $ sudo -n -l   # as sarah, in the lab terminal
 
 ![the JupyterLab UI open with sarah's token](images/corvantis/jupyter_lab.png)
 
-## Root, the docker systemctl shim
+## Privilege escalation: the docker systemctl shim
 
 The box runs supervisord as PID 1, so systemctl is a 1.1KB docker shim, and the shim's own comments admit what it is. It evaluates ExecStartPre lines from /etc/systemd/system/ml-pipeline.service.d/*.conf as root, and that directory is group writable by ml-team, sarah's group:
 
@@ -171,8 +200,3 @@ nestcon{corvantis_user_fd660ab5c19b}
 ```
 
 The Gitea CVE to root path is the spine of the box, and the rebuild only changed the furniture around it.
-
-## Custom PoCs used in this writeup
-
-- [poc/corvantis/solve_60004.py](poc/corvantis/solve_60004.py)
-- [poc/corvantis/swap_pw.py](poc/corvantis/swap_pw.py)

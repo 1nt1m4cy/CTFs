@@ -1,12 +1,28 @@
-## The challenge
+![cover](images/mongologin/cover.jpg)
 
-MongoLogin is a web challenge, an Express app backed by MongoDB. The source ships with the challenge, and login.js does a raw findOne on the request body, which makes the classic NoSQL operator injection the whole challenge:
+## Overview
+
+MongoLogin is a web challenge, an Express app backed by MongoDB. The source ships with the challenge, and login.js does a raw findOne on the request body, which makes the classic NoSQL operator injection the whole challenge.
+
+## Recon
+
+```bash
+$ nmap -Pn -p- --min-rate 2000 -T4 10.10.x.x
+PORT     STATE SERVICE
+27590/tcp open  unknown
+$ curl -s http://target:27590/ | grep -o "<title>[^<]*"
+$ # Express app, /login POST, index renders the flag for authenticated sessions
+```
+
+## The vulnerable code
+
+The source ships with the challenge. login.js does a raw findOne on the request body:
 
 ```bash
 findOne({ username: req.body.username, password: req.body.password })
 ```
 
-## Auth bypass
+## Foothold: auth bypass
 
 The gotcha is the body parser order. The urlencoded parser with extended:false keeps password[$ne] as a literal key, so the working vector is the JSON body, parsed by express.json which handles nested objects:
 

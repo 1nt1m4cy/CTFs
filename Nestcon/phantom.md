@@ -1,6 +1,8 @@
-## The box
+![cover](images/phantom/cover.jpg)
 
-Phantom is a medium Linux machine and a nice change of pace: a mail server. Ports 22, 43 (whois), 110, 143, 993 and 995. The whois record holds the initial account hint, the mailboxes hold SSH creds, and root is a cron job that evaluates mail bodies. Both flags.
+## Overview
+
+Phantom is a medium Linux machine and a nice change of pace: a mail server. The whois record holds the initial account hint, the mailboxes hold SSH creds, and root is a cron job that evaluates mail bodies. Both flags.
 
 ## Recon
 
@@ -15,7 +17,7 @@ PORT    STATE SERVICE
 995/tcp open  pop3s
 ```
 
-## Whois and the mailbox
+## Foothold: whois and the mailbox
 
 The whois service on port 43 answers with a static record for the phantom.ulfr domain listing a sysadmin contact. That account exists on the box with a matching password, sysadmin / sysadmin. The POP3 and IMAP services are Dovecot with PAM auth, and the sysadmin mailbox has 18 messages. Message 14 is the handover you are looking for:
 
@@ -43,7 +45,7 @@ nestcon{user_flag_a36774a44d3acad2}
 
 ![SSH as james and the user flag](images/phantom/t2_user.png)
 
-## Root, the mail processor cron
+## Enumeration: the root cron
 
 Root runs a cron script, /opt/mail-processor.sh, that reads root's mailbox and evaluates any line following a [SYSCTL] marker. The box accepts mail for localhost through Postfix on the loopback interface, and james can send to it:
 

@@ -1,10 +1,22 @@
-## The challenge
+![cover](images/cloudy/cover.jpg)
+
+## Overview
 
 Cloudy is a web challenge, a Flask dashboard behind nginx with two containers: the app itself (uwsgi as root, SAFE_USER=troll) and an internal nginx the app fetches through. The source zip ships with the challenge, and reading app.py and the docker-compose first tells you the exact internal URL shape and the execution principal. The flag lives at /flag.txt (774, readable by troll).
 
-## The vulnerable code
+## Recon
 
-The core feature, /run, is a download-and-run endpoint. The full handler from app.py:
+```bash
+$ nmap -Pn -p- --min-rate 2000 -T4 10.10.100.6
+PORT      STATE SERVICE
+27025/tcp open  unknown
+$ curl -sk http://10.10.100.6:27025/ | grep -o "<title>[^<]*"
+$ # Flask dashboard, register and login with any credentials
+```
+
+## Enumeration: the source
+
+The challenge ships a source zip. The core feature, /run, is a download-and-run endpoint. The full handler from app.py:
 
 ```bash
 @app.route('/run', methods=['POST'])
@@ -63,10 +75,4 @@ nestcon{cloudy_bce237a6fe59}
 
 ![the download-and-run chain and the flag on history](images/cloudy/t2_flag.png)
 
-## Why it works
-
-The file parameter is not restricted to the intended paths, so any path on the internal host works, including /logout. The redirect target is never re-validated, which turns the internal fetch into an arbitrary URL fetch that doubles as the code delivery channel. The fetched body is trusted as code and executed, the whole feature is a download-and-run endpoint with no sandboxing and no source restriction. The pattern to remember: a download-and-run endpoint plus any unvalidated redirect on the same host equals SSRF into a self-redirect into code execution with visible output.
-
-## Custom PoCs used in this writeup
-
-- [poc/cloudy/evil.py](poc/cloudy/evil.py)
+Why it works: the file parameter is not restricted to the intended paths, so any path on the internal host works, including /logout. The redirect target is never re-validated, which turns the internal fetch into an arbitrary URL fetch that doubles as the code delivery channel. The fetched body is trusted as code and executed, the whole feature is a download-and-run endpoint with no sandboxing and no source restriction. The pattern to remember: a download-and-run endpoint plus any unvalidated redirect on the same host equals SSRF into a self-redirect into code execution with visible output.
